@@ -471,17 +471,6 @@
                         <i class="fa-solid fa-trash-can"></i> ล้างข้อมูล
                     </button>
                 </div>
-
-                <!-- Publish / Update Current Live Schedule Button (Admin Only) -->
-                <div class="pt-2 border-t border-slate-100 space-y-1.5">
-                    <button type="button" id="sidebar-publish-btn" onclick="publishCurrentWorkspaceToCloud(true)" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-display font-semibold shadow-sm transition-all active:scale-[0.99] flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-cloud-arrow-up"></i>
-                        <span id="sidebar-publish-label">บันทึกและอัปเดตข้อมูลปัจจุบัน</span>
-                    </button>
-                    <p id="sidebar-sync-status" class="text-[11px] text-slate-500 text-center">
-                        ข้อมูลจะถูกบันทึกในเครื่องอัตโนมัติ และกดปุ่มด้านบนเพื่ออัปเดตให้ทุกคนเห็นทันที
-                    </p>
-                </div>
             </section>
 
             <!-- 2. Filter & Selection Card -->
@@ -916,24 +905,17 @@
         <section class="lg:col-span-8 w-full">
             <!-- Preview Status & Quick Typography Toolbar -->
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm px-3.5 py-2.5 mb-3 flex flex-wrap items-center justify-between gap-2.5 no-print">
-                <div class="flex items-center gap-2 flex-wrap">
+                <div class="flex items-center gap-2">
                     <span id="preview-mode-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                         พร้อมดาวน์โหลด (PNG / PDF)
                     </span>
                     <span id="exam-count-badge" class="text-xs text-slate-500 font-medium"></span>
-                    <span id="last-updated-badge" class="hidden text-[11px] text-slate-400 font-medium"></span>
                 </div>
 
                 <!-- Quick Font, Size & Align Controls -->
                 <div class="flex flex-wrap items-center gap-2">
                     <div class="admin-only flex flex-wrap items-center gap-2">
-                        <button type="button" id="toolbar-publish-btn" onclick="publishCurrentWorkspaceToCloud(true)" title="บันทึกและอัปเดตข้อมูลตารางสอบปัจจุบันขึ้นระบบกลางให้ทุกคนเห็นตรงกัน" class="relative text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-display font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-sm transition-all active:scale-95">
-                            <span id="toolbar-publish-dot" class="hidden w-2 h-2 rounded-full bg-amber-300 animate-ping"></span>
-                            <i class="fa-solid fa-cloud-arrow-up"></i>
-                            <span id="toolbar-publish-label">อัปเดตข้อมูลปัจจุบัน</span>
-                        </button>
-
                         <select id="quick-font-select" onchange="applyFontFamily(this.value)" title="เปลี่ยนฟอนต์ตารางสอบ" class="rounded-lg border border-slate-300 px-2 py-1 text-xs bg-slate-50 focus:outline-none focus:ring-2 theme-ring font-medium text-slate-700">
                             <option value="'Sarabun', sans-serif">Sarabun</option>
                             <option value="'Prompt', sans-serif">Prompt</option>
@@ -984,10 +966,6 @@
                             <span id="toolbar-archive-count" class="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-bold hidden">0</span>
                         </button>
                     </div>
-
-                    <button type="button" onclick="loadCurrentScheduleFromGoogleSheets(true)" title="ดึงข้อมูลตารางสอบล่าสุดที่แอดมินอัปเดตไว้" class="guest-only text-xs bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 font-display font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors">
-                        <i class="fa-solid fa-rotate"></i> ดึงข้อมูลล่าสุด
-                    </button>
 
                     <button onclick="window.print()" class="text-xs bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5">
                         <i class="fa-solid fa-print"></i> พิมพ์
@@ -1147,6 +1125,8 @@
                         <span id="modal-icon-fallback" class="font-display font-bold text-2xl text-white">ห.ศ.</span>
                     </div>
                     <span class="text-[11px] font-medium text-slate-600 mt-1.5">ตารางสอบ ห.ศ.</span>
+                </div>
+                    <span class="text-[11px] font-medium text-slate-600 mt-1.5">ตารางสอบ ห.ส.</span>
                 </div>
 
                 <div class="flex-1 space-y-2.5 text-center sm:text-left">
@@ -1587,15 +1567,10 @@
 
         const ARCHIVE_STORAGE_KEY = 'hs_exam_archives_v1';
         const GAS_URL_STORAGE_KEY = 'hs_exam_gas_webapp_url';
-        const CURRENT_STATE_STORAGE_KEY = 'hs_exam_current_state_v1';
         const DEFAULT_GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzUCY-4TFNuj4B71WyQhiTv7d8MDWkC8YVAwOYvq7OrLDAiCFC0-XbhyE408sZuae7V/exec';
 
         // Global App State
         let examData = []; // Array of { grade, date, time, code, subject, duration, teacher, rowHeight? }
-        let currentWorkspaceUpdatedAt = '';
-        let currentWorkspaceUpdatedAtText = '';
-        let hasPendingCloudChanges = false;
-        let isApplyingWorkspaceState = false;
         let currentGrade = '';
         let currentViewStyle = 'table'; // 'table' | 'card'
         let currentTextAlign = 'center'; // 'left' | 'center' | 'right'
@@ -1806,17 +1781,14 @@
             restoreAdminSession();
             updateAdminAuthUI();
 
-            // โหลดข้อมูลล่าสุดที่แอดมินบันทึกไว้ในเครื่องก่อน (รวมถึงกรณีที่แอดมินล้างข้อมูลเป็นว่าง)
-            const hasSavedCurrent = restoreCurrentWorkspaceLocal();
-            if (!hasSavedCurrent && examData.length === 0) {
+            // Load built-in data if no data present
+            if (examData.length === 0) {
                 examData = JSON.parse(JSON.stringify(BUILTIN_DATA));
             }
             sortAllExamDataByDateTime(false);
             populateGradeSelector();
             renderSchedule();
-            updatePublishStatusUI();
-            // ดึงข้อมูลตารางสอบปัจจุบันล่าสุดจาก Google Sheets อัตโนมัติเพื่อให้ตรงกับที่แอดมินอัปเดตไว้
-            loadCurrentScheduleFromGoogleSheets(false);
+            autoPingGoogleSheets();
         });
 
         function loadSavedPreferences() {
@@ -2001,10 +1973,7 @@
 
             try { localStorage.setItem('hs_exam_theme', themeId); } catch (e) {}
             updateDynamicManifest();
-            if (notify) {
-                persistCurrentWorkspaceLocal(true);
-                showToast(`เปลี่ยนสีธีมเป็น "${theme.name}" แล้ว`, 'info');
-            }
+            if (notify) showToast(`เปลี่ยนสีธีมเป็น "${theme.name}" แล้ว`, 'info');
         }
 
         function applyCustomColor(hex, notify = true) {
@@ -2026,10 +1995,7 @@
 
             try { localStorage.setItem('hs_exam_theme', hex); } catch (e) {}
             updateDynamicManifest();
-            if (notify) {
-                persistCurrentWorkspaceLocal(true);
-                showToast(`ปรับสีธีมเป็น ${hex.toUpperCase()} แล้ว`, 'info');
-            }
+            if (notify) showToast(`ปรับสีธีมเป็น ${hex.toUpperCase()} แล้ว`, 'info');
         }
 
         function applyFontFamily(fontCss, notify = true) {
@@ -2043,7 +2009,6 @@
 
             try { localStorage.setItem('hs_exam_font_family', fontCss); } catch (e) {}
             if (notify) {
-                persistCurrentWorkspaceLocal(true);
                 const fontName = fontCss.split(',')[0].replace(/['"]/g, '');
                 showToast(`เปลี่ยนฟอนต์เป็น "${fontName}" แล้ว`, 'info');
             }
@@ -2062,7 +2027,6 @@
             if (quickLabel) quickLabel.textContent = `${clamped}%`;
 
             try { localStorage.setItem('hs_exam_font_size', String(clamped)); } catch (e) {}
-            if (!isApplyingWorkspaceState) persistCurrentWorkspaceLocal(true);
             if (notify) showToast(`ปรับขนาดตัวหนังสือเป็น ${clamped}%`, 'info');
         }
 
@@ -2096,7 +2060,6 @@
             updateColAlignButtonsUI();
             renderSchedule();
             if (notify) {
-                persistCurrentWorkspaceLocal(true);
                 const labels = { left: 'จัดข้อความชิดซ้ายแล้ว', center: 'จัดข้อความกึ่งกลางแล้ว', right: 'จัดข้อความชิดขวาแล้ว' };
                 showToast(labels[valid], 'info');
             }
@@ -2113,7 +2076,6 @@
             try { localStorage.setItem('hs_exam_col_aligns', JSON.stringify(customColAligns)); } catch (e) {}
             updateColAlignButtonsUI();
             renderSchedule();
-            persistCurrentWorkspaceLocal(true);
             const colName = customColLabels[colKey] || DEFAULT_COL_LABELS[colKey] || colKey;
             const dirLabel = { left: 'ชิดซ้าย', center: 'กึ่งกลาง', right: 'ชิดขวา' }[valid];
             showToast(`จัดคอลัมน์ "${colName}" เป็น${dirLabel}แล้ว`, 'info');
@@ -2124,7 +2086,6 @@
             try { localStorage.removeItem('hs_exam_col_aligns'); } catch (e) {}
             updateColAlignButtonsUI();
             renderSchedule();
-            persistCurrentWorkspaceLocal(true);
             showToast('รีเซ็ตแนวข้อความทุกคอลัมน์กลับตามค่าหลักแล้ว', 'info');
         }
 
@@ -2155,7 +2116,6 @@
             if (quickLabel) quickLabel.textContent = `${clamped}%`;
 
             try { localStorage.setItem('hs_exam_date_font_size', String(clamped)); } catch (e) {}
-            if (!isApplyingWorkspaceState) persistCurrentWorkspaceLocal(true);
             if (notify) showToast(`ปรับขนาดตัวหนังสือหัวข้อวันที่เป็น ${clamped}%`, 'info');
         }
 
@@ -2178,7 +2138,6 @@
             try { localStorage.setItem('hs_exam_date_align', currentDateAlign); } catch (e) {}
             renderSchedule();
             if (notify) {
-                persistCurrentWorkspaceLocal(true);
                 const labels = { left: 'จัดหัวข้อวันที่ชิดซ้ายแล้ว', center: 'จัดหัวข้อวันที่กึ่งกลางแล้ว', right: 'จัดหัวข้อวันที่ชิดขวาแล้ว' };
                 showToast(labels[valid], 'info');
             }
@@ -2190,7 +2149,6 @@
             updateDateTextStyleUI();
             try { localStorage.setItem('hs_exam_date_style', JSON.stringify(dateTextStyle)); } catch (e) {}
             renderSchedule();
-            persistCurrentWorkspaceLocal(true);
         }
 
         function updateDateTextStyleUI() {
@@ -2213,21 +2171,18 @@
             tableTextStyle[prop] = !tableTextStyle[prop];
             applyTableTextStyleToDOM();
             try { localStorage.setItem('hs_exam_table_text_style', JSON.stringify(tableTextStyle)); } catch (e) {}
-            persistCurrentWorkspaceLocal(true);
         }
 
         function applyLineHeight(val) {
             tableTextStyle.lineHeight = String(val || '1.5');
             applyTableTextStyleToDOM();
             try { localStorage.setItem('hs_exam_table_text_style', JSON.stringify(tableTextStyle)); } catch (e) {}
-            persistCurrentWorkspaceLocal(true);
         }
 
         function applyLetterSpacing(val) {
             tableTextStyle.letterSpacing = String(val || '0em');
             applyTableTextStyleToDOM();
             try { localStorage.setItem('hs_exam_table_text_style', JSON.stringify(tableTextStyle)); } catch (e) {}
-            persistCurrentWorkspaceLocal(true);
         }
 
         function setCellVerticalAlign(valign, notify = true) {
@@ -2244,7 +2199,6 @@
 
             try { localStorage.setItem('hs_exam_cell_valign', valid); } catch (e) {}
             if (notify) {
-                persistCurrentWorkspaceLocal(true);
                 const labels = { top: 'จัดข้อความชิดบนแล้ว', middle: 'จัดข้อความกึ่งกลางแนวตั้งแล้ว', bottom: 'จัดข้อความชิดล่างแล้ว' };
                 showToast(labels[valid], 'info');
             }
@@ -2261,7 +2215,6 @@
             if (label) label.textContent = `${clamped} px`;
 
             try { localStorage.setItem('hs_exam_cell_pad_y', String(clamped)); } catch (e) {}
-            if (!isApplyingWorkspaceState) persistCurrentWorkspaceLocal(true);
             if (notify) showToast(`ปรับความสูงช่องเป็น ${clamped} px`, 'info');
         }
 
@@ -2274,10 +2227,7 @@
             const input = document.getElementById('input-body-text-color');
             if (input) input.value = hex;
             try { localStorage.setItem('hs_exam_body_color', hex); } catch (e) {}
-            if (notify) {
-                persistCurrentWorkspaceLocal(true);
-                showToast(`เปลี่ยนสีตัวหนังสือเนื้อหาเป็น ${hex.toUpperCase()} แล้ว`, 'info');
-            }
+            if (notify) showToast(`เปลี่ยนสีตัวหนังสือเนื้อหาเป็น ${hex.toUpperCase()} แล้ว`, 'info');
         }
 
         function applyDateTextColor(hex, notify = true) {
@@ -2289,10 +2239,7 @@
             const input = document.getElementById('input-date-text-color');
             if (input) input.value = hex;
             try { localStorage.setItem('hs_exam_date_color', hex); } catch (e) {}
-            if (notify) {
-                persistCurrentWorkspaceLocal(true);
-                showToast(`เปลี่ยนสีหัวข้อวันที่เป็น ${hex.toUpperCase()} แล้ว`, 'info');
-            }
+            if (notify) showToast(`เปลี่ยนสีหัวข้อวันที่เป็น ${hex.toUpperCase()} แล้ว`, 'info');
         }
 
         function resetCustomTextColors() {
@@ -2310,7 +2257,6 @@
             const dateInput = document.getElementById('input-date-text-color');
             if (bodyInput) bodyInput.value = '#1e293b';
             if (dateInput) dateInput.value = '#1e3a8a';
-            persistCurrentWorkspaceLocal(true);
             showToast('รีเซ็ตสีตัวหนังสือกลับเป็นสีตามธีมแล้ว', 'info');
         }
 
@@ -2420,8 +2366,7 @@
                     sortAllExamDataByDateTime(false);
                     populateGradeSelector();
                     renderSchedule();
-                    persistCurrentWorkspaceLocal(true);
-                    showToast(`นำเข้าสำเร็จ ${parsedRows.length} รายวิชา — กดปุ่ม "อัปเดตข้อมูลปัจจุบัน" เพื่อเผยแพร่ขึ้นระบบ`, 'success');
+                    showToast(`นำเข้าและเรียงตามวัน-เวลาสำเร็จ! พบ ${parsedRows.length} รายวิชา จาก ${getUniqueGrades().length} ระดับชั้น`, 'success');
                 } catch (err) {
                     console.error('Excel/CSV parse error:', err);
                     showToast('อ่านไฟล์ไม่สำเร็จ กรุณาตรวจสอบว่าไฟล์ไม่เสียหาย', 'error');
@@ -2581,7 +2526,6 @@
             sortAllExamDataByDateTime(false);
             populateGradeSelector();
             renderSchedule();
-            persistCurrentWorkspaceLocal(true);
             showToast('โหลดข้อมูลตารางสอบ ม.1-ม.6 (เรียงตามวัน-เวลา) แล้ว', 'success');
         }
 
@@ -2633,8 +2577,7 @@
             closeClearConfirmModal();
             populateGradeSelector();
             renderSchedule();
-            persistCurrentWorkspaceLocal(true);
-            showToast('ล้างข้อมูลตารางสอบทั้งหมดแล้ว — ลงข้อมูลใหม่หรือกด "อัปเดตข้อมูลปัจจุบัน" เมื่อแก้ไขเสร็จ', 'info');
+            showToast('ล้างข้อมูลตารางสอบทั้งหมดเรียบร้อยแล้ว พร้อมอัปโหลดไฟล์ใหม่', 'info');
         }
 
         /* =========================================================================
@@ -2771,7 +2714,6 @@
                 btnTable.className = 'py-1.5 px-2 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 text-slate-500 hover:text-slate-700';
             }
             renderSchedule();
-            if (!isApplyingWorkspaceState) persistCurrentWorkspaceLocal(true);
         }
 
         function updateHeaderSettings() {
@@ -2784,7 +2726,6 @@
             document.getElementById('poster-term-year').textContent = term;
             document.getElementById('poster-footer-brand').textContent = `ฝ่ายวิชาการ • ${school}`;
             syncPostBarFromHeader();
-            if (!isApplyingWorkspaceState) persistCurrentWorkspaceLocal(true);
         }
 
         function renderSchedule() {
@@ -2813,9 +2754,6 @@
                                 </label>
                                 <button type="button" onclick="loadBuiltInSampleData()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-display font-medium inline-flex items-center gap-1.5">
                                     <i class="fa-solid fa-database theme-primary-text"></i> โหลดข้อมูลตัวอย่าง
-                                </button>
-                                <button type="button" onclick="publishCurrentWorkspaceToCloud(true)" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-display font-semibold shadow-sm inline-flex items-center gap-1.5">
-                                    <i class="fa-solid fa-cloud-arrow-up"></i> อัปเดตสถานะปัจจุบันขึ้นระบบ
                                 </button>
                             </div>
                         ` : ''}
@@ -3043,7 +2981,6 @@
 
             if (notify) {
                 renderSchedule();
-                persistCurrentWorkspaceLocal(true);
                 showToast('จัดเรียงตารางสอบตามวันและเวลาจากเช้าไปบ่ายเรียบร้อยแล้ว', 'success');
             }
         }
@@ -3098,7 +3035,6 @@
             const box = document.getElementById('lunch-settings-box');
             if (box) box.classList.toggle('hidden', !checked);
             renderSchedule();
-            if (!isApplyingWorkspaceState) persistCurrentWorkspaceLocal(true);
         }
 
         function updateLunchSettings() {
@@ -3117,7 +3053,6 @@
                 localStorage.setItem('hs_exam_lunch_time', lunchBreakTime);
             } catch (e) {}
             renderSchedule();
-            if (!isApplyingWorkspaceState) persistCurrentWorkspaceLocal(true);
         }
 
         function openLunchModal() {
@@ -3162,7 +3097,6 @@
 
             closeLunchModal();
             renderSchedule();
-            persistCurrentWorkspaceLocal(true);
             showToast('อัปเดตเวลาพักรับประทานอาหารกลางวันเรียบร้อยแล้ว', 'success');
         }
 
@@ -3503,7 +3437,6 @@
             examData.splice(toIdx, 0, moved);
             swapSourceExamIndex = -1;
             renderSchedule();
-            persistCurrentWorkspaceLocal(true);
             showToast(`ย้ายรายการ "${moved.subject}" เรียบร้อยแล้ว`, 'success');
         }
 
@@ -3528,7 +3461,6 @@
 
             swapSourceExamIndex = -1;
             renderSchedule();
-            persistCurrentWorkspaceLocal(true);
             showToast(`สลับรายวิชา "${a.subject}" ↔ "${b.subject}" (คงเวลาสอบเดิม) แล้ว`, 'success');
         }
 
@@ -3685,7 +3617,6 @@
             if (field === 'teacher' || field === 'subject') {
                 populateRoomFilter();
             }
-            persistCurrentWorkspaceLocal(true);
             showToast('บันทึกการแก้ไขข้อความในตารางแล้ว', 'success');
         }
 
@@ -3716,7 +3647,6 @@
             if (updatedCount > 0) {
                 el.dataset.oldDate = newDate;
                 el.innerText = newDate;
-                persistCurrentWorkspaceLocal(true);
                 showToast(`แก้ไขหัวข้อวันที่เป็น "${newDate}" แล้ว`, 'success');
             }
         }
@@ -3738,7 +3668,6 @@
             document.querySelectorAll(`.col-label-text[data-col-label="${colKey}"]`).forEach(span => {
                 span.innerText = newLabel;
             });
-            persistCurrentWorkspaceLocal(true);
             showToast(`แก้ไขชื่อหัวคอลัมน์เป็น "${newLabel}" แล้ว`, 'success');
         }
 
@@ -3770,7 +3699,6 @@
                 if (input) input.value = newVal;
                 syncPostBarFromHeader();
             }
-            persistCurrentWorkspaceLocal(true);
             showToast('บันทึกการแก้ไขข้อความหัวตารางแล้ว', 'success');
         }
 
@@ -3785,7 +3713,6 @@
             customFooterNote = newNote;
             el.innerText = newNote;
             try { localStorage.setItem('hs_exam_footer_note', newNote); } catch (e) {}
-            persistCurrentWorkspaceLocal(true);
             showToast('บันทึกข้อความหมายเหตุท้ายตารางแล้ว', 'success');
         }
 
@@ -3813,7 +3740,6 @@
             currentGrade = newGrade;
             populateGradeSelector();
             el.innerText = newGrade;
-            persistCurrentWorkspaceLocal(true);
             showToast(`แก้ไขชื่อระดับชั้นเป็น "${newGrade}" แล้ว`, 'success');
         }
 
@@ -3960,7 +3886,6 @@
             try {
                 localStorage.setItem('hs_exam_col_widths', JSON.stringify(customColWidths));
             } catch (e) {}
-            if (!isApplyingWorkspaceState) persistCurrentWorkspaceLocal(true);
         }
 
         function startColumnResize(event, colKey) {
@@ -4068,7 +3993,6 @@
                 document.body.style.cursor = '';
                 document.body.style.userSelect = '';
                 hideResizeTooltip();
-                persistCurrentWorkspaceLocal(true);
                 window.removeEventListener('mousemove', onMove);
                 window.removeEventListener('mouseup', onEnd);
                 window.removeEventListener('touchmove', onMove);
@@ -4087,7 +4011,6 @@
             if (examData[itemIdx] && examData[itemIdx].rowHeight) {
                 delete examData[itemIdx].rowHeight;
                 renderSchedule();
-                persistCurrentWorkspaceLocal(true);
                 showToast('รีเซ็ตความสูงแถวนี้เป็นค่าอัตโนมัติแล้ว', 'info');
             }
         }
@@ -4105,7 +4028,6 @@
             });
             renderSchedule();
             syncColumnWidthInputsUI();
-            persistCurrentWorkspaceLocal(true);
             showToast('รีเซ็ตขนาดความกว้างคอลัมน์และความสูงแถวทั้งหมดแล้ว', 'info');
         }
         function buildDayHeaderHtml(group, dayIndex, isInlineActive, showEditBtns = false) {
@@ -4535,7 +4457,6 @@
             populateGradeSelector();
             renderSchedule();
             closeAddEditModal();
-            persistCurrentWorkspaceLocal(true);
         }
 
         function deleteExamRow(index) {
@@ -4548,7 +4469,6 @@
             swapSourceExamIndex = -1;
             populateGradeSelector();
             renderSchedule();
-            persistCurrentWorkspaceLocal(true);
             showToast(`ลบวิชา "${removed.subject}" แล้ว`, 'info');
         }
 
@@ -5388,7 +5308,6 @@
             populateGradeSelector();
             renderSchedule();
             closeArchiveModal();
-            persistCurrentWorkspaceLocal(true);
             showToast(`โหลด "${found.examType} (${found.termYearText})" เรียบร้อยแล้ว`, 'success');
         }
 
@@ -5559,7 +5478,6 @@
             }
 
             const record = buildCurrentTermPayload(false);
-            const currentState = buildCurrentWorkspaceState();
             showLoading('กำลังบันทึกขึ้น Google Sheets...', `${record.examType} (${record.termYearText})`);
             try {
                 const res = await fetch(url, {
@@ -5568,7 +5486,6 @@
                     body: JSON.stringify({
                         action: 'save',
                         record,
-                        current: currentState,
                         adminUser: adminCredentials?.username || '',
                         adminPass: adminCredentials?.password || ''
                     })
@@ -5576,10 +5493,7 @@
                 const json = await res.json();
                 if (json && json.status === 'ok') {
                     updateGSheetStatusUI(true, 'เชื่อมต่อแล้ว');
-                    currentWorkspaceUpdatedAt = currentState.updatedAt;
-                    currentWorkspaceUpdatedAtText = currentState.updatedAtText;
-                    persistCurrentWorkspaceLocal(false);
-                    showToast(json.message || 'บันทึกลง Google Sheets และอัปเดตข้อมูลปัจจุบันเรียบร้อยแล้ว!', 'success');
+                    showToast(json.message || 'บันทึกลง Google Sheets เรียบร้อยแล้ว!', 'success');
                     if (fromModal) await fetchGoogleSheetsArchives(false);
                 } else {
                     showToast(json?.message || 'บันทึกไม่สำเร็จ', 'error');
@@ -5669,7 +5583,6 @@
                     populateGradeSelector();
                     renderSchedule();
                     closeGSheetModal();
-                    persistCurrentWorkspaceLocal(true);
                     showToast(`ดึง "${rec.examType} (${rec.termYearText})" สำเร็จ!`, 'success');
                 } else {
                     showToast(json?.message || 'ไม่พบข้อมูลชุดนี้', 'error');
@@ -5711,395 +5624,6 @@
                 showToast('เกิดข้อผิดพลาดในการลบข้อมูล', 'error');
             } finally {
                 hideLoading();
-            }
-        }
-
-        /* =========================================================================
-           9B. CURRENT LIVE WORKSPACE PERSISTENCE & AUTO-SYNC (ADMIN -> ALL USERS)
-           ========================================================================= */
-        function formatNowThaiDateTime() {
-            const now = new Date();
-            return now.toLocaleDateString('th-TH', { day: '2-digit', month: '2-digit', year: 'numeric' }) +
-                ' ' + now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
-        }
-
-        function buildCurrentWorkspaceState(updatedAtOverride = null, updatedAtTextOverride = null) {
-            const nowIso = updatedAtOverride || new Date().toISOString();
-            const nowText = updatedAtTextOverride || formatNowThaiDateTime();
-            const savedThemeVal = localStorage.getItem('hs_exam_theme') || currentThemeId;
-
-            return {
-                version: 1,
-                updatedAt: nowIso,
-                updatedAtText: nowText,
-                updatedBy: adminCredentials?.username || 'admin',
-                isCleared: examData.length === 0,
-                year: (document.getElementById('postbar-year-input')?.value || '2569').trim(),
-                term: document.getElementById('postbar-term-select')?.value || '2',
-                schoolName: (document.getElementById('input-school-name')?.value || 'โรงเรียนห้องสอนศึกษา ในพระอุปถัมภ์ ฯ').trim(),
-                examType: (document.getElementById('input-exam-title')?.value || 'ตารางสอบกลางภาค').trim(),
-                termYearText: (document.getElementById('input-term-year')?.value || '').trim(),
-                footerNote: customFooterNote,
-                lunchBreakLabel,
-                lunchBreakTime,
-                lunchAfternoonStartStr,
-                showLunch: Boolean(document.getElementById('toggle-lunch')?.checked),
-                showTeachers: Boolean(document.getElementById('toggle-teachers')?.checked),
-                theme: savedThemeVal,
-                viewStyle: currentViewStyle,
-                fontFamily: currentFontFamily,
-                fontSizePct: currentFontSizePct,
-                textAlign: currentTextAlign,
-                dateAlign: currentDateAlign,
-                dateFontSizePct: currentDateFontSizePct,
-                dateTextStyle: { ...dateTextStyle },
-                tableTextStyle: { ...tableTextStyle },
-                cellPadY: currentCellPadY,
-                cellVAlign: currentCellVAlign,
-                bodyTextColor: customBodyTextColor,
-                dateTextColor: customDateTextColor,
-                colWidths: { ...customColWidths },
-                colAligns: { ...customColAligns },
-                colLabels: { ...customColLabels },
-                examData: JSON.parse(JSON.stringify(examData))
-            };
-        }
-
-        function persistCurrentWorkspaceLocal(markDirty = true) {
-            if (isApplyingWorkspaceState) return;
-            const nowIso = markDirty ? new Date().toISOString() : (currentWorkspaceUpdatedAt || new Date().toISOString());
-            const nowText = markDirty ? formatNowThaiDateTime() : (currentWorkspaceUpdatedAtText || formatNowThaiDateTime());
-            currentWorkspaceUpdatedAt = nowIso;
-            currentWorkspaceUpdatedAtText = nowText;
-            if (markDirty) {
-                hasPendingCloudChanges = true;
-            } else {
-                hasPendingCloudChanges = false;
-            }
-
-            try {
-                const payload = buildCurrentWorkspaceState(nowIso, nowText);
-                payload.hasPendingCloudChanges = hasPendingCloudChanges;
-                localStorage.setItem(CURRENT_STATE_STORAGE_KEY, JSON.stringify(payload));
-            } catch (e) {
-                console.warn('Could not persist current workspace state locally:', e);
-            }
-            updatePublishStatusUI();
-        }
-
-        function applyWorkspaceState(state, { persistLocal = false, markDirty = false } = {}) {
-            if (!state || typeof state !== 'object') return false;
-            isApplyingWorkspaceState = true;
-            try {
-                if (Array.isArray(state.examData)) {
-                    examData = JSON.parse(JSON.stringify(state.examData));
-                }
-
-                if (typeof state.schoolName === 'string' && state.schoolName.trim() !== '') {
-                    const el = document.getElementById('input-school-name');
-                    if (el) el.value = state.schoolName;
-                }
-                if (typeof state.examType === 'string' && state.examType.trim() !== '') {
-                    const el = document.getElementById('input-exam-title');
-                    if (el) el.value = state.examType;
-                }
-                if (typeof state.termYearText === 'string') {
-                    const el = document.getElementById('input-term-year');
-                    if (el) el.value = state.termYearText;
-                }
-                updateHeaderSettings();
-
-                if (typeof state.footerNote === 'string' && state.footerNote.trim() !== '') {
-                    customFooterNote = state.footerNote;
-                    const noteEl = document.getElementById('poster-footer-note');
-                    if (noteEl) noteEl.textContent = customFooterNote;
-                    try { localStorage.setItem('hs_exam_footer_note', customFooterNote); } catch (e) {}
-                }
-
-                if (typeof state.lunchBreakLabel === 'string') {
-                    lunchBreakLabel = state.lunchBreakLabel;
-                    const el = document.getElementById('input-lunch-label');
-                    if (el) el.value = lunchBreakLabel;
-                }
-                if (typeof state.lunchBreakTime === 'string') {
-                    lunchBreakTime = state.lunchBreakTime;
-                    const el = document.getElementById('input-lunch-time');
-                    if (el) el.value = lunchBreakTime;
-                }
-                if (typeof state.lunchAfternoonStartStr === 'string') {
-                    lunchAfternoonStartStr = state.lunchAfternoonStartStr;
-                }
-                if (typeof state.showLunch === 'boolean') {
-                    const cb = document.getElementById('toggle-lunch');
-                    const box = document.getElementById('lunch-settings-box');
-                    if (cb) cb.checked = state.showLunch;
-                    if (box) box.classList.toggle('hidden', !state.showLunch);
-                }
-                if (typeof state.showTeachers === 'boolean') {
-                    const cb = document.getElementById('toggle-teachers');
-                    if (cb) cb.checked = state.showTeachers;
-                }
-
-                if (state.theme) {
-                    const found = THEMES.find(t => t.id === state.theme);
-                    if (found) applyTheme(found.id, false);
-                    else if (String(state.theme).startsWith('#')) applyCustomColor(state.theme, false);
-                }
-                if (state.fontFamily) applyFontFamily(state.fontFamily, false);
-                if (state.fontSizePct) applyFontSize(state.fontSizePct, false);
-                if (state.textAlign) setTextAlign(state.textAlign, false);
-                if (state.dateAlign) setDateAlign(state.dateAlign, false);
-                if (state.dateFontSizePct) applyDateFontSize(state.dateFontSizePct, false);
-                if (state.dateTextStyle && typeof state.dateTextStyle === 'object') {
-                    dateTextStyle = { ...dateTextStyle, ...state.dateTextStyle };
-                    updateDateTextStyleUI();
-                }
-                if (state.tableTextStyle && typeof state.tableTextStyle === 'object') {
-                    tableTextStyle = { ...tableTextStyle, ...state.tableTextStyle };
-                    applyTableTextStyleToDOM();
-                }
-                if (state.cellPadY) applyCellPadY(state.cellPadY, false);
-                if (state.cellVAlign) setCellVerticalAlign(state.cellVAlign, false);
-                if (state.bodyTextColor) applyBodyTextColor(state.bodyTextColor, false);
-                if (state.dateTextColor) applyDateTextColor(state.dateTextColor, false);
-                if (state.colWidths && typeof state.colWidths === 'object') {
-                    customColWidths = { ...state.colWidths };
-                }
-                if (state.colAligns && typeof state.colAligns === 'object') {
-                    customColAligns = { ...state.colAligns };
-                }
-                if (state.colLabels && typeof state.colLabels === 'object') {
-                    customColLabels = { ...DEFAULT_COL_LABELS, ...state.colLabels };
-                }
-                if (state.viewStyle === 'card' || state.viewStyle === 'table') {
-                    setViewStyle(state.viewStyle);
-                }
-
-                currentWorkspaceUpdatedAt = state.updatedAt || '';
-                currentWorkspaceUpdatedAtText = state.updatedAtText || '';
-                hasPendingCloudChanges = Boolean(markDirty ? true : state.hasPendingCloudChanges);
-            } finally {
-                isApplyingWorkspaceState = false;
-            }
-
-            if (persistLocal) {
-                persistCurrentWorkspaceLocal(markDirty);
-            } else {
-                updatePublishStatusUI();
-            }
-            return true;
-        }
-
-        function restoreCurrentWorkspaceLocal() {
-            try {
-                const raw = localStorage.getItem(CURRENT_STATE_STORAGE_KEY);
-                if (!raw) return false;
-                const parsed = JSON.parse(raw);
-                if (!parsed || !Array.isArray(parsed.examData)) return false;
-                return applyWorkspaceState(parsed, { persistLocal: false, markDirty: Boolean(parsed.hasPendingCloudChanges) });
-            } catch (e) {
-                console.warn('Could not restore current workspace from localStorage:', e);
-                return false;
-            }
-        }
-
-        function updatePublishStatusUI() {
-            const toolbarBtn = document.getElementById('toolbar-publish-btn');
-            const toolbarDot = document.getElementById('toolbar-publish-dot');
-            const toolbarLabel = document.getElementById('toolbar-publish-label');
-            const sideBtn = document.getElementById('sidebar-publish-btn');
-            const sideLabel = document.getElementById('sidebar-publish-label');
-            const sideStatus = document.getElementById('sidebar-sync-status');
-            const updatedBadge = document.getElementById('last-updated-badge');
-
-            if (updatedBadge) {
-                if (currentWorkspaceUpdatedAtText) {
-                    updatedBadge.textContent = `อัปเดตล่าสุด: ${currentWorkspaceUpdatedAtText}`;
-                    updatedBadge.classList.remove('hidden');
-                } else {
-                    updatedBadge.classList.add('hidden');
-                }
-            }
-
-            if (hasPendingCloudChanges) {
-                if (toolbarBtn) {
-                    toolbarBtn.className = 'relative text-xs bg-amber-500 hover:bg-amber-600 text-white font-display font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-md transition-all active:scale-95';
-                }
-                if (toolbarDot) toolbarDot.classList.remove('hidden');
-                if (toolbarLabel) toolbarLabel.textContent = 'บันทึกอัปเดตข้อมูลปัจจุบัน*';
-                if (sideBtn) {
-                    sideBtn.className = 'w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-display font-semibold shadow-md transition-all active:scale-[0.99] flex items-center justify-center gap-2';
-                }
-                if (sideLabel) sideLabel.textContent = 'กดเพื่ออัปเดตข้อมูลที่แก้ไขขึ้นระบบ*';
-                if (sideStatus) {
-                    sideStatus.textContent = 'บันทึกในเครื่องนี้แล้ว • กดปุ่มสีส้มด้านบนเพื่ออัปเดตให้ทุกคนเห็นข้อมูลล่าสุด';
-                    sideStatus.className = 'text-[11px] text-amber-700 font-medium text-center';
-                }
-            } else {
-                if (toolbarBtn) {
-                    toolbarBtn.className = 'relative text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-display font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-sm transition-all active:scale-95';
-                }
-                if (toolbarDot) toolbarDot.classList.add('hidden');
-                if (toolbarLabel) toolbarLabel.textContent = 'อัปเดตข้อมูลปัจจุบัน';
-                if (sideBtn) {
-                    sideBtn.className = 'w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-display font-semibold shadow-sm transition-all active:scale-[0.99] flex items-center justify-center gap-2';
-                }
-                if (sideLabel) sideLabel.textContent = 'บันทึกและอัปเดตข้อมูลปัจจุบัน';
-                if (sideStatus) {
-                    sideStatus.textContent = currentWorkspaceUpdatedAtText
-                        ? `ข้อมูลเป็นปัจจุบันแล้ว (${currentWorkspaceUpdatedAtText})`
-                        : 'ข้อมูลจะถูกบันทึกในเครื่องอัตโนมัติ และกดปุ่มด้านบนเพื่ออัปเดตให้ทุกคนเห็นทันที';
-                    sideStatus.className = 'text-[11px] text-emerald-700 text-center';
-                }
-            }
-        }
-
-        async function publishCurrentWorkspaceToCloud(showSuccessToast = true) {
-            if (!isAdminAuthenticated) {
-                requireAdmin(() => publishCurrentWorkspaceToCloud(showSuccessToast));
-                return;
-            }
-
-            const nowIso = new Date().toISOString();
-            const nowText = formatNowThaiDateTime();
-            const currentState = buildCurrentWorkspaceState(nowIso, nowText);
-            const url = getGasWebAppUrl();
-
-            if (!url) {
-                currentWorkspaceUpdatedAt = nowIso;
-                currentWorkspaceUpdatedAtText = nowText;
-                persistCurrentWorkspaceLocal(false);
-                if (showSuccessToast) {
-                    showToast('บันทึกข้อมูลปัจจุบันลงเครื่องเรียบร้อยแล้ว (เชื่อมต่อ Google Sheets เพื่อซิงก์ข้ามเครื่อง)', 'success');
-                }
-                return;
-            }
-
-            showLoading('กำลังอัปเดตข้อมูลปัจจุบัน...', 'กำลังเผยแพร่ข้อมูลตารางสอบล่าสุดขึ้นระบบ Google Sheets');
-            try {
-                const res = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({
-                        action: 'saveCurrent',
-                        current: currentState,
-                        adminUser: adminCredentials?.username || '',
-                        adminPass: adminCredentials?.password || ''
-                    })
-                });
-                const json = await res.json();
-
-                if (json && json.status === 'ok') {
-                    updateGSheetStatusUI(true, 'เชื่อมต่อแล้ว');
-                    currentWorkspaceUpdatedAt = json.updatedAt || nowIso;
-                    currentWorkspaceUpdatedAtText = json.updatedAtText || nowText;
-                    persistCurrentWorkspaceLocal(false);
-                    if (showSuccessToast) {
-                        showToast(json.message || 'อัปเดตข้อมูลตารางสอบปัจจุบันเรียบร้อยแล้ว!', 'success');
-                    }
-                    return;
-                }
-
-                // กรณี Apps Script บน Google Sheets ยังเป็นเวอร์ชันเดิม (ยังไม่ได้ Deploy คำสั่ง saveCurrent)
-                const errMsg = String(json?.message || '');
-                if (errMsg.includes('ไม่รู้จักคำสั่ง') && examData.length > 0) {
-                    const fallbackRecord = buildCurrentTermPayload(false);
-                    const fbRes = await fetch(url, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify({
-                            action: 'save',
-                            record: fallbackRecord,
-                            adminUser: adminCredentials?.username || '',
-                            adminPass: adminCredentials?.password || ''
-                        })
-                    });
-                    const fbJson = await fbRes.json();
-                    if (fbJson && fbJson.status === 'ok') {
-                        currentWorkspaceUpdatedAt = nowIso;
-                        currentWorkspaceUpdatedAtText = nowText;
-                        persistCurrentWorkspaceLocal(false);
-                        showToast('อัปเดตข้อมูลลง Google Sheets แล้ว (แนะนำให้ Deploy Code.gs ใหม่เพื่อรองรับการซิงก์สถานะล่าสุดสมบูรณ์)', 'success');
-                        return;
-                    }
-                }
-
-                showToast(errMsg || 'อัปเดตข้อมูลขึ้น Google Sheets ไม่สำเร็จ', 'error');
-            } catch (err) {
-                console.error('publishCurrentWorkspaceToCloud error:', err);
-                showToast('ไม่สามารถเชื่อมต่อ Google Sheets ได้ แต่ข้อมูลถูกบันทึกไว้ในเครื่องนี้แล้ว', 'error');
-            } finally {
-                hideLoading();
-            }
-        }
-
-        async function loadCurrentScheduleFromGoogleSheets(notify = false) {
-            const url = getGasWebAppUrl();
-            if (!url) return;
-
-            if (notify) {
-                showLoading('กำลังดึงข้อมูลล่าสุด...', 'กำลังโหลดข้อมูลตารางสอบปัจจุบันที่แอดมินอัปเดตไว้');
-            }
-
-            try {
-                let cloudState = null;
-                const res = await fetch(`${url}?action=getCurrent`);
-                const json = await res.json();
-
-                if (json && json.status === 'ok') {
-                    updateGSheetStatusUI(true, 'เชื่อมต่อแล้ว');
-                    if (json.hasCurrent && json.current) {
-                        cloudState = json.current;
-                    } else if (!('hasCurrent' in json)) {
-                        // รองรับ Apps Script เวอร์ชันเดิมที่ยังไม่มี action=getCurrent
-                        const listRes = await fetch(`${url}?action=list`);
-                        const listJson = await listRes.json();
-                        if (listJson && listJson.status === 'ok' && Array.isArray(listJson.archives) && listJson.archives.length > 0) {
-                            const latestId = listJson.archives[0].id;
-                            const getRes = await fetch(`${url}?action=get&id=${encodeURIComponent(latestId)}`);
-                            const getJson = await getRes.json();
-                            if (getJson && getJson.status === 'ok' && getJson.record) {
-                                cloudState = {
-                                    schoolName: getJson.record.schoolName,
-                                    examType: getJson.record.examType,
-                                    termYearText: getJson.record.termYearText,
-                                    updatedAt: getJson.record.savedAt,
-                                    updatedAtText: getJson.record.savedAt,
-                                    examData: getJson.record.data || []
-                                };
-                            }
-                        }
-                    }
-                }
-
-                if (cloudState && Array.isArray(cloudState.examData)) {
-                    const localTime = Date.parse(currentWorkspaceUpdatedAt || '') || 0;
-                    const cloudTime = Date.parse(cloudState.updatedAt || '') || 0;
-
-                    // ผู้ใช้ทั่วไปรับข้อมูลล่าสุดจากแอดมินเสมอ ส่วนแอดมินจะอัปเดตทับเมื่อไม่มีการแก้ไขค้างไว้หรือกดรีเฟรชเอง
-                    const shouldApply = notify ||
-                        !isAdminAuthenticated ||
-                        (!hasPendingCloudChanges && (cloudTime === 0 || cloudTime >= localTime || localTime === 0));
-
-                    if (shouldApply) {
-                        applyWorkspaceState(cloudState, { persistLocal: true, markDirty: false });
-                        sortAllExamDataByDateTime(false);
-                        populateGradeSelector();
-                        renderSchedule();
-                        if (notify) {
-                            showToast(`อัปเดตข้อมูลล่าสุดเรียบร้อยแล้ว (${examData.length} รายวิชา)`, 'success');
-                        }
-                    }
-                } else if (notify) {
-                    showToast('เชื่อมต่อ Google Sheets สำเร็จ (ยังไม่มีข้อมูลที่เผยแพร่บนระบบกลาง)', 'info');
-                }
-            } catch (err) {
-                console.warn('Could not load current schedule from Google Sheets:', err);
-                if (notify) {
-                    showToast('ไม่สามารถดึงข้อมูลล่าสุดจาก Google Sheets ได้', 'error');
-                }
-            } finally {
-                if (notify) hideLoading();
             }
         }
 
